@@ -4,7 +4,7 @@
 const MIN_MAGNITUDE = 2.5
 
 // Covers the contiguous US, Alaska, and Hawaii.
-const US_BBOX = {
+export const US_BBOX = {
   minlatitude: 24,
   maxlatitude: 72,
   minlongitude: -170,
@@ -12,10 +12,10 @@ const US_BBOX = {
 }
 
 export const TIME_RANGES = [
-  { label: '30 Days', days: 30 },
-  { label: '3 Months', days: 90 },
-  { label: '6 Months', days: 180 },
-  { label: '1 Year', days: 365 },
+  { label: '30 days', days: 30 },
+  { label: '3 months', days: 90 },
+  { label: '6 months', days: 180 },
+  { label: '1 year', days: 365 },
 ]
 
 // Broadest range we ever need is 1 year, so we fetch that once and filter
@@ -52,14 +52,27 @@ export function filterByDays(earthquakes, days) {
   return earthquakes.filter((eq) => eq.properties.time >= cutoff)
 }
 
+// Magnitude scale: one source of truth for the map dots and the legend.
+// Colors come from the USGS ShakeMap intensity palette (cool blue → hot red),
+// the same ramp seismologists use, so bigger quakes read as "hotter".
+// `ink` is the readable text color on top of each fill.
+export const MAGNITUDE_LEVELS = [
+  { min: 7, label: '7+', nickname: 'a major one', color: '#c80000', ink: '#ffffff' },
+  { min: 6, label: '6 – 7', nickname: 'a big one', color: '#ff0000', ink: '#1e2235' },
+  { min: 5, label: '5 – 6', nickname: 'a jolt', color: '#ff9100', ink: '#1e2235' },
+  { min: 4, label: '4 – 5', nickname: 'a shake', color: '#ffff00', ink: '#1e2235' },
+  { min: 3, label: '3 – 4', nickname: 'a jiggle', color: '#7aff93', ink: '#1e2235' },
+  { min: 2.5, label: '2.5 – 3', nickname: 'a wiggle', color: '#a0e6ff', ink: '#1e2235' },
+]
+
+export function magnitudeLevel(mag) {
+  return MAGNITUDE_LEVELS.find((level) => mag >= level.min) ?? MAGNITUDE_LEVELS.at(-1)
+}
+
 export function magnitudeColor(mag) {
-  if (mag >= 6) return '#7f1d1d'
-  if (mag >= 5) return '#dc2626'
-  if (mag >= 4) return '#f97316'
-  if (mag >= 3) return '#f59e0b'
-  return '#facc15'
+  return magnitudeLevel(mag).color
 }
 
 export function magnitudeRadius(mag) {
-  return Math.max(4, mag * 3)
+  return Math.max(3, (mag - 1.5) * 2.6)
 }

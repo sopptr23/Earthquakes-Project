@@ -1,6 +1,33 @@
+/* Design tokens — mirror the "Quake Map" variables in Figma. */
 :root {
-  color-scheme: light dark;
-  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --surface-paper: #fbf8f3;
+  --surface-map: #eee8dc;
+  --surface-water: #dbe7ee;
+  --border-soft: #e7e1d6;
+  --border-strong: #cfc8bb;
+  --text-ink: #1e2235;
+  --text-muted: #6b6f80;
+  --text-link: #0b62b0;
+  --fault-line: #3b3f4c;
+
+  /* USGS ShakeMap intensity palette, one stop per magnitude band. */
+  --mag-2-5: #a0e6ff;
+  --mag-3: #7aff93;
+  --mag-4: #ffff00;
+  --mag-5: #ff9100;
+  --mag-6: #ff0000;
+  --mag-7: #c80000;
+
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-body: 'DM Sans', system-ui, sans-serif;
+  --font-mono: 'DM Mono', ui-monospace, monospace;
+
+  --shadow-card: 0 1px 2px rgb(30 34 53 / 0.06), 0 12px 32px -8px rgb(30 34 53 / 0.1);
+
+  color-scheme: light;
+  font-family: var(--font-body);
+  color: var(--text-ink);
+  -webkit-font-smoothing: antialiased;
 }
 
 * {
@@ -12,4 +39,8 @@ body,
 #root {
   height: 100%;
   margin: 0;
+}
+
+body {
+  background: var(--surface-water);
 }
