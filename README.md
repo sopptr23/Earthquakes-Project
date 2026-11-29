@@ -59,6 +59,47 @@ Earthquakes-Project/
 3. Turning on stations fetches all active seismometers in the region from EarthScope.
 4. Clicking **Show stations that recorded it** loads that quake's phase picks from USGS, looks up each station's location on EarthScope, and draws a line to each one.
 
+## Technical Details
+
+### Fault data pipeline (`scripts/fetch_faults.py`)
+
+The USGS fault service returns 113k line segments, 2,000 per request, at high precision. Querying it at runtime would be slow, so a Python script processes it once and commits the result.
+
+- **Pagination:** Requests pages with `resultOffset` until a short page signals the end.
+- **Precision:** Coordinates are rounded to 4 decimals (about 11 m) at the source, enough for a national map.
+- **Merging:** Segments are grouped by `fault_id` into one `MultiLineString` per fault, turning 113k features into 2,134. Each fault's properties are stored once instead of repeated on every segment.
+- **Douglas-Peucker simplification:** A custom recursive implementation drops points that barely change a line's shape. It draws a straight line between a segment's endpoints and finds the point farthest from it. If that point is within 0.01° (about 1 km), every point in between is removed. Otherwise the point is kept and both halves are simplified the same way. At country zoom the change is less than a pixel, and the output file drops to 5.4 MB.
+
+### Client-side data handling
+
+- **Fetch once, filter locally:** One year of quakes is fetched on load. The 30 day, 3 month, and 6 month views filter that array in memory (`useMemo`), so switching ranges needs no network request.
+- **Lazy loading:** The 3,800-station list is only fetched the first time the layer is turned on.
+- **Station filtering:** Stations are limited to seismometer channels (`HH?`, `BH?`, `EH?`). Temporary deployments are excluded using the FDSN convention that their network codes start with a digit or X, Y, or Z.
+
+### Recording stations pipeline (`frontend/src/lib/stations.js`)
+
+USGS doesn't publish a list of stations per quake, so the app rebuilds one from raw seismology data:
+
+1. Read the quake's detail record to find its phase-data product (QuakeML XML).
+2. Parse the XML with `DOMParser` and keep each station's earliest arrival pick.
+3. Look up station coordinates from the EarthScope FDSN Station service at the time of the quake. Large quakes can have 1,000+ stations, which would overflow a GET URL, so this uses the FDSN batch `POST` format.
+4. Compute each station's delay (pick time minus origin time) and sort to find the first detector.
+
+If the user picks a different quake while a request is in flight, the stale response is ignored.
+
+### Rendering
+
+- **Single canvas renderer:** Thousands of quakes, stations, and fault lines draw on one Leaflet canvas instead of as SVG elements, which keeps the 1-year view responsive. One shared canvas also avoids a Leaflet issue where stacked canvases block clicks to layers below.
+- **Custom triangle marker:** Leaflet has no triangle shape, so `TriangleMarker` extends `CircleMarker` and draws a triangle on the canvas, the standard symbol for seismic stations.
+- **Draw order:** Small quakes draw first so large ones stay on top and clickable. Fault lines are kept under stations, and stations under quakes.
+- **Click tolerance:** The canvas widens the click area around small markers, making M2.5 dots easier to hit.
+
+### Design and accessibility
+
+- **Magnitude colors** use the USGS ShakeMap intensity palette, the scale seismologists already know.
+- **UI decisions** follow the [Laws of UX](https://lawsofux.com/), such as larger click targets (Fitts's Law), familiar map conventions (Jakob's Law), and making big quakes stand out (Von Restorff Effect).
+- **Accessibility:** The stations toggle uses `role="switch"`, segmented controls use `aria-pressed`, status updates use `aria-live`, controls have visible focus outlines, and animations respect `prefers-reduced-motion`.
+
 ## Getting Started
 
 ### Prerequisites
